@@ -1,0 +1,146 @@
+from collections import deque
+from itertools import combinations
+
+# -------------------------------------------------
+# Persons
+# -------------------------------------------------
+PEOPLE = {'K', 'Q', 'M', 'C'}
+
+# Initial and Goal States
+initial_state = (frozenset(PEOPLE), frozenset(), 'L')
+goal_state = (frozenset(), frozenset(PEOPLE), 'R')
+
+# -------------------------------------------------
+# Check Constraints
+# -------------------------------------------------
+def bank_safe(bank):
+
+    # King with Court Dancer without Queen
+    if 'K' in bank and 'C' in bank and 'Q' not in bank:
+        return False
+
+    # Queen with Minister without King
+    if 'Q' in bank and 'M' in bank and 'K' not in bank:
+        return False
+
+    return True
+
+
+def is_valid(state):
+    left, right, boat = state
+    return bank_safe(left) and bank_safe(right)
+
+
+# -------------------------------------------------
+# Generate Successors
+# -------------------------------------------------
+def successors(state):
+
+    left, right, boat = state
+    result = []
+
+    if boat == 'L':
+        source = left
+        destination = right
+        new_boat = 'R'
+    else:
+        source = right
+        destination = left
+        new_boat = 'L'
+
+    source = set(source)
+    destination = set(destination)
+
+    # Boat carries one or two persons
+    for r in [1, 2]:
+        for passengers in combinations(source, r):
+
+            new_source = source.copy()
+            new_destination = destination.copy()
+
+            for p in passengers:
+                new_source.remove(p)
+                new_destination.add(p)
+
+            if boat == 'L':
+                new_state = (
+                    frozenset(new_source),
+                    frozenset(new_destination),
+                    new_boat
+                )
+            else:
+                new_state = (
+                    frozenset(new_destination),
+                    frozenset(new_source),
+                    new_boat
+                )
+
+            if is_valid(new_state):
+                result.append((new_state, passengers))
+
+    return result
+
+
+# -------------------------------------------------
+# Breadth First Search
+# -------------------------------------------------
+def bfs():
+
+    queue = deque()
+    queue.append((initial_state, []))
+
+    visited = set()
+    visited.add(initial_state)
+
+    while queue:
+
+        state, path = queue.popleft()
+
+        if state == goal_state:
+            return path + [(state, None)]
+
+        for nxt, move in successors(state):
+
+            if nxt not in visited:
+                visited.add(nxt)
+                queue.append((nxt, path + [(state, move)]))
+
+    return None
+
+
+# -------------------------------------------------
+# Print Solution
+# -------------------------------------------------
+def print_solution(solution):
+
+    if solution is None:
+        print("\nNo Solution Found")
+        return
+
+    print("=" * 60)
+    print("Solution Found")
+    print("=" * 60)
+
+    step = 0
+
+    for state, move in solution:
+
+        left, right, boat = state
+
+        print("\nStep", step)
+
+        if move is not None:
+            print("Move :", list(move))
+
+        print("Boat :", boat)
+        print("Left Bank :", sorted(left))
+        print("Right Bank:", sorted(right))
+
+        step += 1
+
+
+# -------------------------------------------------
+# Main
+# -------------------------------------------------
+solution = bfs()
+print_solution(solution)
